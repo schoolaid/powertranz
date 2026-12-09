@@ -82,17 +82,40 @@ class LaravelSurfaceTest extends UnitTestCase
             'card number fails Luhn' => [['cardPan', 'cardCvv'], [self::TXN, 'INT-1', self::VISA_BAD_LUHN, '123', '2905', 'Ana', 'Guatemala', 5]],
             'expiry month 13' => [['cardExpiration'], [self::TXN, 'INT-1', self::VISA_TEST, '123', '2913', 'Ana', 'Guatemala', 5]],
             'cvv too short' => [['cardCvv'], [self::TXN, 'INT-1', self::VISA_TEST, '12', '2905', 'Ana', 'Guatemala', 5]],
+            'order id empty' => [['orderId'], [self::TXN, '', self::VISA_TEST, '123', '2905', 'Ana', 'Guatemala', 5]],
         ];
     }
 
-    public function testRiskMgmtBodyValidatesAndCarriesTheReference()
+    public function testRiskMgmtBodyCarriesTheReference()
     {
         $body = PowertranzBody::riskMgmtPowertranzBody(self::TXN, 'ref-9', self::VISA_TEST, '123', '2905', 'Ana');
 
         $this->assertSame(0, $body['TotalAmount']);
+        $this->assertSame(self::VISA_TEST, $body['Source']['CardPan']);
         $this->assertSame('https://merchant.example/cb?referenceId=ref-9', $body['ExtendedData']['MerchantResponseUrl']);
+    }
 
-        $this->expectException(ValidationException::class);
-        PowertranzBody::riskMgmtPowertranzBody(self::TXN, 'ref-9', self::VISA_BAD_LUHN, '123', '2905', 'Ana');
+    /**
+     * @dataProvider invalidRiskInputs
+     */
+    #[DataProvider('invalidRiskInputs')]
+    public function testInvalidRiskInputThrowsValidationException(array $fields, array $args)
+    {
+        try {
+            PowertranzBody::riskMgmtPowertranzBody(...$args);
+            $this->fail('expected a ValidationException on '.implode(', ', $fields));
+        } catch (ValidationException $e) {
+            $this->assertSame($fields, array_keys($e->errors()));
+        }
+    }
+
+    public static function invalidRiskInputs(): array
+    {
+        return [
+            'transaction id is not a uuid' => [['transactionId'], ['not-a-uuid', 'ref-9', self::VISA_TEST, '123', '2905', 'Ana']],
+            'card number fails Luhn' => [['cardPan', 'cardCvv'], [self::TXN, 'ref-9', self::VISA_BAD_LUHN, '123', '2905', 'Ana']],
+            'cvv too short' => [['cardCvv'], [self::TXN, 'ref-9', self::VISA_TEST, '12', '2905', 'Ana']],
+            'expiry month 13' => [['cardExpiration'], [self::TXN, 'ref-9', self::VISA_TEST, '123', '2913', 'Ana']],
+        ];
     }
 }
