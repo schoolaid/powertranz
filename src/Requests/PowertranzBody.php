@@ -92,6 +92,28 @@ class PowertranzBody
         ]);
     }
 
+    /**
+     * Splits card input into a token or a card number.
+     *
+     * A token is letters and digits (plus `_` and `-`) with at least one letter and no run of 12 or more
+     * digits, `_` and `-` aside. Anything else is a card number: surrounding whitespace and separators (spaces of any kind,
+     * dashes, dots, slashes, underscores, invisible format characters) are removed, and it is validated as a
+     * card. A blank or punctuation-only value therefore fails validation instead of being sent as a token.
+     *
+     * @return array{0: string, 1: bool} the value to send, and whether it is a token
+     */
+    private static function normalizeCardInput(string $value): array
+    {
+        $value = preg_replace('/^[\s\p{Z}\p{Cf}]+|[\s\p{Z}\p{Cf}]+$/u', '', $value) ?? $value;
+
+        if (preg_match('/^(?=.*[A-Za-z])[A-Za-z0-9_-]+$/D', $value)
+            && !preg_match('/\d{12}/', str_replace(['-', '_'], '', $value))) {
+            return [$value, true];
+        }
+
+        return [preg_replace('/[\s\p{Z}\p{Cf}\p{Pd}.\/_]+/u', '', $value) ?? $value, false];
+    }
+
     public static function powertranzBody(
         string $transactionId,
         string $orderId,
@@ -105,6 +127,8 @@ class PowertranzBody
         string $phone = '',
     ): array {
 
+        [$cardPan, $isToken] = self::normalizeCardInput($cardPan);
+
         $data = compact(
             'transactionId', 'orderId', 'cardPan', 'cardCvv', 'cardExpiration', 'cardName',
             'billingAddress', 'amount', 'email', 'phone'
@@ -112,8 +136,6 @@ class PowertranzBody
 
         $cardName = self::removeTildes($cardName);
         $billingAddress = self::removeTildes($billingAddress);
-
-        $isToken = !preg_match('/^\d{13,19}$/', $cardPan);
 
         $rules = [
             'transactionId' => ['required', 'uuid'],
@@ -182,6 +204,9 @@ class PowertranzBody
         string $cardExpiration,
         string $cardName,
     ): array {
+
+        // Risk management always takes a card number: cleaned the same way, then validated as a card.
+        [$cardPan] = self::normalizeCardInput($cardPan);
 
         $data = compact(
             'transactionId', 'referenceId', 'cardPan', 'cardCvv', 'cardExpiration', 'cardName'
