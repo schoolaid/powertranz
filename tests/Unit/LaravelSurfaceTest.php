@@ -83,6 +83,8 @@ class LaravelSurfaceTest extends UnitTestCase
             'expiry month 13' => [['cardExpiration'], [self::TXN, 'INT-1', self::VISA_TEST, '123', '2913', 'Ana', 'Guatemala', 5]],
             'cvv too short' => [['cardCvv'], [self::TXN, 'INT-1', self::VISA_TEST, '12', '2905', 'Ana', 'Guatemala', 5]],
             'order id empty' => [['orderId'], [self::TXN, '', self::VISA_TEST, '123', '2905', 'Ana', 'Guatemala', 5]],
+            'transaction id empty' => [['transactionId'], ['', 'INT-1', self::VISA_TEST, '123', '2905', 'Ana', 'Guatemala', 5]],
+            'expiry empty' => [['cardExpiration'], [self::TXN, 'INT-1', self::VISA_TEST, '123', '', 'Ana', 'Guatemala', 5]],
         ];
     }
 
@@ -116,6 +118,8 @@ class LaravelSurfaceTest extends UnitTestCase
             'card number fails Luhn' => [['cardPan', 'cardCvv'], [self::TXN, 'ref-9', self::VISA_BAD_LUHN, '123', '2905', 'Ana']],
             'cvv too short' => [['cardCvv'], [self::TXN, 'ref-9', self::VISA_TEST, '12', '2905', 'Ana']],
             'expiry month 13' => [['cardExpiration'], [self::TXN, 'ref-9', self::VISA_TEST, '123', '2913', 'Ana']],
+            'transaction id empty' => [['transactionId'], ['', 'ref-9', self::VISA_TEST, '123', '2905', 'Ana']],
+            'expiry empty' => [['cardExpiration'], [self::TXN, 'ref-9', self::VISA_TEST, '123', '', 'Ana']],
         ];
     }
 }
